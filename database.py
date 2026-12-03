@@ -1,34 +1,19 @@
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
 import os
 
-
-# DATABASE_URL = "postgresql://postgres:root@localhost/wishlist"
-
-# docker run -d \
-#   --name postgres \
-#   -e POSTGRES_USER=postgres\
-#   -e POSTGRES_PASSWORD=root \
-#   -e POSTGRES_DB=wishlist \
-#   -p 5432:5432 \
-#   postgres:15-alpine
-
+from dotenv import load_dotenv
+from sqlalchemy import URL, create_engine
+from sqlalchemy.orm import declarative_base, sessionmaker
 
 load_dotenv()
 
-DB_USER = os.getenv("DB_USER")
-DB_PASSWORD = os.getenv("DB_PASSWORD")
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_NAME = os.getenv("DB_NAME")
-
-DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}/{DB_NAME}?sslmode=require"
-
-print(f"DB_USER: {DB_USER}")
-print(f"DB_HOST: {DB_HOST}")
-print(f"DB_NAME: {DB_NAME}")
-print(f"DB_PASSWORD: {'SET' if DB_PASSWORD else 'NOT SET'}")
+DATABASE_URL = os.getenv("DATABASE_URL") or URL.create(
+    "postgresql",
+    username=os.getenv("DB_USER"),
+    password=os.getenv("DB_PASSWORD"),
+    host=os.getenv("DB_HOST", "localhost"),
+    database=os.getenv("DB_NAME"),
+    query={"sslmode": "require"},
+)
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

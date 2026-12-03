@@ -1,17 +1,18 @@
+import json
 import os
-
-from dotenv import load_dotenv
-from fastapi import FastAPI, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from typing import List
+
 import redis
-import json
+from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import OAuth2PasswordRequestForm
+from redis.exceptions import RedisError
+from sqlalchemy.orm import Session
 
 from database import get_db, engine
-from models import Base, User, WishList, WishItem, WishItemStatus
+from models import Base, User, WishList, WishItem
 from schemas import (
     UserCreate, UserResponse, Token, WishListCreate, WishListResponse,
     WishItemCreate, WishItemResponse, WishItemStatusResponse
@@ -23,22 +24,13 @@ from crud import (
     get_item_statuses
 )
 
-Base.metadata.create_all(bind=engine)
-
-app = FastAPI(title="Wish List API", version="1.0.0")
-
-# app.add_middleware(
-#     CORSMiddleware,
-#     allow_origins=["*"],
-#     allow_credentials=True,
-#     allow_methods=["*"],
-#     allow_headers=["*"],
-# )
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
 
 
-load_dotenv(override=False)
-
-ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+app = FastAPI(title="Wish List API", version="1.0.0", lifespan=lifespan)
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
 
 origins = [origin.strip() for origin in ALLOWED_ORIGINS.split(",")]
@@ -52,19 +44,8 @@ app.add_middleware(
 )
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
-redis_client = redis.from_url(REDIS_URL, decode_responses=True, ssl_cert_reqs="none")
-# ssl_cert_reqs="none" - Disable SSL certificate verification for Upstash
-
-
-
-# redis_client = redis.Redis(host="localhost", port=6379, db=0, decode_responses=True)
-
-# docker run -d \
-#   --name redis \
-#   -p 6379:6379 \
-#   redis:7-alpine
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+redis_options = {"ssl_cert_reqs": "none"} if REDIS_URL.startswith("rediss://") else {}
+redis_client = redis.from_url(REDIS_URL, decode_responses=True, **redis_options)
 
 
 @app.post("/register", response_model=UserResponse)
@@ -277,7 +258,7 @@ async def health_check():
     try:
         redis_client.ping()
         redis_status = "healthy"
-    except:
+    except RedisError:
         redis_status = "unhealthy"
 
     return {
