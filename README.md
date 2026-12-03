@@ -25,11 +25,11 @@ A modern REST API for creating and managing birthday wish lists, with the abilit
 git clone <repository-url>
 cd wishlist-api
 
-# Run with Docker
-make docker-up
+# Copy the template and replace POSTGRES_PASSWORD and SECRET_KEY with local values
+cp .env.example .env
 
-# Or
-docker-compose up -d
+# Start PostgreSQL, Redis and the API
+docker compose up --build --wait
 ```
 
 ### Option 2: Run locally
@@ -70,6 +70,8 @@ Main variables:
 - `DATABASE_URL` – PostgreSQL connection  
 - `REDIS_URL` – Redis connection  
 - `SECRET_KEY` – secret key for JWT (must be changed!)  
+
+Compose builds `DATABASE_URL` from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`. For a Python process started outside Compose, use the example localhost URLs and the same PostgreSQL credentials.
 
 ---
 
