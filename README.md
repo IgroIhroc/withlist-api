@@ -22,8 +22,8 @@ A modern REST API for creating and managing birthday wish lists, with the abilit
 
 ```bash
 # Clone the project
-git clone <repository-url>
-cd wishlist-api
+git clone https://github.com/IgroIhroc/withlist-api.git
+cd withlist-api
 
 # Copy the template and replace POSTGRES_PASSWORD and SECRET_KEY with local values
 cp .env.example .env
@@ -31,6 +31,15 @@ cp .env.example .env
 # Start PostgreSQL, Redis and the API
 docker compose up --build --wait
 ```
+
+To also run the Vue frontend in Docker, clone `wishlist-ui` next to this repository and run the `ui` profile from the API directory. Open `http://localhost:5173` once Compose finishes.
+
+```bash
+git clone https://github.com/IgroIhroc/wishlist-ui.git ../wishlist-ui
+docker compose --profile ui up --build --wait
+```
+
+Set `WISHLIST_UI_DIR` in `.env` if the UI repository is in a different directory.
 
 ### Option 2: Run locally
 
